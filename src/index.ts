@@ -3,6 +3,7 @@ import { join, basename, extname } from "path";
 import { compile } from "@mdx-js/mdx";
 import matter from "gray-matter";
 import { z } from "zod";
+import rehypeExpressiveCode from "rehype-expressive-code";
 
 // Dynamic import of user's content-collections config
 async function loadContentConfig() {
@@ -34,7 +35,6 @@ async function generateContentCollections() {
   // Load user's content config
   const contentConfig = await loadContentConfig();
   if (!contentConfig) {
-    console.log("No content-collections.ts found. Skipping generation.");
     return;
   }
 
@@ -96,11 +96,33 @@ async function generateContentCollections() {
         }
 
         // Compile MDX to React component
+        const expressiveCodeConfig = {
+          // Get configuration from content-collections config or use defaults
+          theme: contentConfig?.expressiveCode?.theme || "github-dark",
+          frames: {
+            showCopyButton:
+              contentConfig?.expressiveCode?.showCopyButton ?? true,
+            ...contentConfig?.expressiveCode?.frames,
+          },
+          shiki: {
+            themes: contentConfig?.expressiveCode?.themes || [
+              "github-dark",
+              "github-light",
+            ],
+            ...contentConfig?.expressiveCode?.shiki,
+          },
+          ...contentConfig?.expressiveCode,
+        };
+
         const compiled = String(
           await compile(mdxContent, {
             jsx: true,
             outputFormat: "program",
             providerImportSource: "@mdx-js/react",
+            rehypePlugins: [
+              // Add expressive-code plugin with configurable options
+              [rehypeExpressiveCode, expressiveCodeConfig],
+            ],
           })
         );
 
@@ -394,15 +416,6 @@ ${Object.values(collectionExports).flat().join("\n")}
 
   await writeFile(join(outputDir, "index.ts"), indexContent);
   await writeFile(join(mdxOutputDir, "index.ts"), mdxIndexContent);
-
-  console.log(
-    `Generated ${Object.values(collectionData).reduce(
-      (sum, items) => sum + items.length,
-      0
-    )} items from ${collections.length} collections: ${Object.keys(
-      collectionData
-    ).join(", ")}`
-  );
 }
 
 generateContentCollections().catch(console.error);

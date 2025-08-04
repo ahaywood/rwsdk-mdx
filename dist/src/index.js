@@ -40,6 +40,7 @@ const promises_1 = require("fs/promises");
 const path_1 = require("path");
 const mdx_1 = require("@mdx-js/mdx");
 const gray_matter_1 = __importDefault(require("gray-matter"));
+const rehype_expressive_code_1 = __importDefault(require("rehype-expressive-code"));
 // Dynamic import of user's content-collections config
 async function loadContentConfig() {
     try {
@@ -56,7 +57,6 @@ async function generateContentCollections() {
     // Load user's content config
     const contentConfig = await loadContentConfig();
     if (!contentConfig) {
-        console.log("No content-collections.ts found. Skipping generation.");
         return;
     }
     const outputDir = (0, path_1.join)(process.cwd(), ".content-collections/generated");
@@ -107,10 +107,30 @@ async function generateContentCollections() {
                     }
                 }
                 // Compile MDX to React component
+                const expressiveCodeConfig = {
+                    // Get configuration from content-collections config or use defaults
+                    theme: contentConfig?.expressiveCode?.theme || "github-dark",
+                    frames: {
+                        showCopyButton: contentConfig?.expressiveCode?.showCopyButton ?? true,
+                        ...contentConfig?.expressiveCode?.frames,
+                    },
+                    shiki: {
+                        themes: contentConfig?.expressiveCode?.themes || [
+                            "github-dark",
+                            "github-light",
+                        ],
+                        ...contentConfig?.expressiveCode?.shiki,
+                    },
+                    ...contentConfig?.expressiveCode,
+                };
                 const compiled = String(await (0, mdx_1.compile)(mdxContent, {
                     jsx: true,
                     outputFormat: "program",
                     providerImportSource: "@mdx-js/react",
+                    rehypePlugins: [
+                        // Add expressive-code plugin with configurable options
+                        [rehype_expressive_code_1.default, expressiveCodeConfig],
+                    ],
                 }));
                 const slug = (0, path_1.basename)(file, (0, path_1.extname)(file));
                 const componentName = slug.replace(/[^a-zA-Z0-9]/g, "_");
@@ -354,7 +374,6 @@ ${Object.values(collectionExports).flat().join("\n")}
 `;
     await (0, promises_1.writeFile)((0, path_1.join)(outputDir, "index.ts"), indexContent);
     await (0, promises_1.writeFile)((0, path_1.join)(mdxOutputDir, "index.ts"), mdxIndexContent);
-    console.log(`Generated ${Object.values(collectionData).reduce((sum, items) => sum + items.length, 0)} items from ${collections.length} collections: ${Object.keys(collectionData).join(", ")}`);
 }
 generateContentCollections().catch(console.error);
 //# sourceMappingURL=index.js.map

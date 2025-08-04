@@ -1,6 +1,14 @@
 import { defineCollection, defineConfig } from "@content-collections/core";
-import { compileMarkdown } from "@content-collections/markdown";
 import { z } from "zod";
+import fs from "node:fs";
+import { ExpressiveCodeTheme } from "rehype-expressive-code";
+
+// Load the JSONC theme file properly
+const cobaltThemeJsonc = fs.readFileSync(
+  "./src/blog/theme/cobalt.jsonc",
+  "utf-8"
+);
+const cobaltTheme = ExpressiveCodeTheme.fromJSONString(cobaltThemeJsonc);
 
 const posts = defineCollection({
   name: "posts",
@@ -17,4 +25,15 @@ const posts = defineCollection({
 
 export default defineConfig({
   collections: [posts],
+  expressiveCode: {
+    theme: cobaltTheme,
+    showCopyButton: true,
+    themes: [cobaltTheme],
+    frames: {
+      showCopyButton: true,
+    },
+    shiki: {
+      themes: [cobaltTheme],
+    },
+  },
 });
